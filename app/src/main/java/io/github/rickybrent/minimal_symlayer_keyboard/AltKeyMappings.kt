@@ -44,6 +44,8 @@ object AltKeyMappings {
 		KeyEvent.KEYCODE_N to '?',
 		KeyEvent.KEYCODE_M to ',',
 		MP01_KEYCODE_EMOJI_PICKER to '0',
+        // Needed for the cyrillic layout
+        MP01_KEYCODE_DICTATE to '.',
 	)
 
 	/**

@@ -4,13 +4,17 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.Build
 import android.provider.Settings
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.BackgroundColorSpan
 import android.util.Log
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -535,7 +539,7 @@ class InputMethodService : AndroidInputMethodService() {
 		}
 
 		// Print something if it is a simple printing key press
-		if((event.isPrintingKey || event.keyCode == KeyEvent.KEYCODE_SPACE || (event.keyCode == KeyEvent.KEYCODE_ENTER && shift.get()))) {
+		if((event.isPrintingKey || event.keyCode == KeyEvent.KEYCODE_SPACE || (event.keyCode == KeyEvent.KEYCODE_ENTER && shift.get()) || (event.keyCode == MP01_KEYCODE_DICTATE && cyrillicLayer.isActive()))) {
 			if (koreanInput.isActive()) {
 				// In Korean mode, honor Alt overrides before Hangul composition
 				val isShifted = shift.get() || caps.get()
@@ -568,8 +572,11 @@ class InputMethodService : AndroidInputMethodService() {
 				}
 			}
 			val isShifted = shift.get() || caps.get()
-			val str = if (cyrillicLayer.isActive()) {
-				if (alt.get() && CyrillicMappings.hasAltCyrillicMapping(event.keyCode)) {
+			val str = if (!alt.get() && cyrillicLayer.isActive()) {
+                if (CyrillicMultipressMappings.hasCyrillicMapping(event)) {
+                    CyrillicMultipressMappings.getCyrillicChar(event, isShifted) {currentInputConnection?.finishComposingText()}
+                        ?: event.getUnicodeChar(enhancedMetaState(event)).toChar().toString()
+                } else if (alt.get() && CyrillicMappings.hasAltCyrillicMapping(event.keyCode)) {
 					CyrillicMappings.getAltCyrillicChar(event.keyCode, isShifted)?.toString()
 						?: event.getUnicodeChar(enhancedMetaState(event)).toChar().toString()
 				} else if (CyrillicMappings.hasCyrillicMapping(event.keyCode)) {
@@ -587,7 +594,16 @@ class InputMethodService : AndroidInputMethodService() {
 				// Cyrillic layer not active: default Latin behavior
 				event.getUnicodeChar(enhancedMetaState(event)).toChar().toString()
 			}
-			currentInputConnection?.commitText(str, 1)
+            // If there is a multipress available, highlighting current text for visibility
+            if (!alt.get() && cyrillicLayer.isActive() && CyrillicMultipressMappings.hasNextMultipress(event)) {
+                val spannable = SpannableString(str).apply {
+                    setSpan(BackgroundColorSpan(Color.LTGRAY), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                currentInputConnection?.setComposingText(spannable, 1)
+            } else {
+                CyrillicMultipressMappings.resetMultipress()
+                currentInputConnection?.commitText(str, 1)
+            }
 
 			consumeModifierNext()
 			return true
@@ -611,6 +627,9 @@ class InputMethodService : AndroidInputMethodService() {
 			if (!tripleMod.get()) {
 				tripleMod.onKeyDown();
 			}
+            if (cyrillicLayer.isActive()) {
+                return false;
+            }
 			if (multipress.process(event, enhancedMetaState(event)) == MPSUBST_BYPASS) {
 				return true;
 			}
@@ -728,7 +747,7 @@ class InputMethodService : AndroidInputMethodService() {
 			if (modKey != 0) {
 				sendKey(modKey, event, false)
 				return true
-			} else if (kbdKey != 0) {
+			} else if (kbdKey != 0 && !cyrillicLayer.isActive()) {
 				// Simulate tapping the shortpress or longpress key.
 				simulateKeyTap(kbdKey, event, metaState)
 				consumeModifierNext()
