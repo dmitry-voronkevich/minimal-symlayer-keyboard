@@ -210,7 +210,22 @@ You can enable multipress and select a language-specific template for characters
 
 #### Cyrillic Layer
 
-A set of [Cyrillic Layers](readme-symbehavior-mp01-cyrillic.png) based on the Gemini PDA layout can enabled and set up to toggle by long-pressing right shift or pressing right shift + space.
+A set of [Cyrillic Layers](readme-symbehavior-mp01-cyrillic.png) based on the Gemini PDA layout can be enabled and set up to toggle by long-pressing right shift or pressing right shift + space.
+
+The Cyrillic layer supports Blackberry-style multipress typing. Press a key once for its primary Cyrillic character, or press it again within 750 ms to select its secondary character. The selected character is committed when the timeout expires or when another key is pressed. Hold Shift or enable Caps Lock for uppercase characters.
+
+Most keys have a single Cyrillic character. The keys below provide multipress alternatives:
+
+| Key | First press | Second press |
+| --- | --- | --- |
+| `Q` | й | ё |
+| `O` | з | щ |
+| `P` | х | э |
+| `S` | ы | ь |
+| `J` | о | ю |
+| `L` | д | ж |
+| `M` | ь | ъ |
+| MP01 period/mic key | б | ю |
 
 #### Korean Input
 
